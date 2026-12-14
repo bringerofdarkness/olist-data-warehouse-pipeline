@@ -1,0 +1,3 @@
+# Runtime dependencies for the containerized PySpark job.
+pyspark==3.5.3
+python-dotenv>=1.0.0

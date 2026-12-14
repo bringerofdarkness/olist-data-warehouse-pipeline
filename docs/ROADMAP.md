@@ -16,16 +16,17 @@ Legend: `[x]` done, `[ ]` pending. Recommended order: Airflow, then PySpark/Parq
 - [x] Verify full pipeline, quality checks, and Gold views
 - [x] Commits `99d5adb`, `07c5538`; pushed to `origin/feature/v3-data-platform`
 
-## Phase 1 — Apache Airflow DAG — NEXT
+## Phase 1 — Apache Airflow DAG — DONE (push pending)
 
-- [ ] Add a minimal Airflow Docker stack (LocalExecutor) separate from the legacy Celery services
-- [ ] Create a DAG with chained tasks: schemas → bronze → silver → gold → quality → views
-- [ ] Each task calls `python /app/run_pipeline.py --step <step>`
-- [ ] Configure retries, `catchup=False`, `max_active_runs=1`
-- [ ] Run one DAG execution against local PostgreSQL and verify all tasks succeed
-- [ ] Commit and push
+- [x] Add a minimal Airflow Docker stack (LocalExecutor) separate from the legacy Celery services
+- [x] Create a DAG with chained tasks: schemas → bronze → silver → gold → quality → views
+- [x] Each task calls `python /app/run_pipeline.py --step <step>`
+- [x] Configure retries, `catchup=False`, `max_active_runs=1`
+- [x] Run one DAG execution against local PostgreSQL and verify all tasks succeed
+- [x] Commit locally (`a3af145`)
+- [ ] Push to origin (user action)
 
-## Phase 2 — PySpark Gold + Parquet — PENDING
+## Phase 2 — PySpark Gold + Parquet — NEXT
 
 - [ ] Add a PySpark job (containerized/local mode) reading Silver via JDBC
 - [ ] Compute monthly revenue by category (item-level `price`, distinct orders)

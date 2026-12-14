@@ -44,3 +44,41 @@
 - PySpark/Parquet job.
 - Kafka producer/consumer demo.
 - README/CV updates.
+
+## 2026-12-15 — Phase 1 Airflow completed
+
+### Completed
+
+- Added `docker-compose.airflow.yml`, `docker/airflow/Dockerfile`,
+  `docker/airflow/requirements.txt`, `airflow/dags/olist_medallion_dag.py`,
+  and `.dockerignore`.
+- Airflow 2.10.5 LocalExecutor stack with a dedicated metadata PostgreSQL
+  container; project name changed to `olist_airflow`.
+- DAG `olist_medallion` chains six BashOperator tasks:
+  `schemas >> bronze >> silver >> gold >> quality >> views`.
+- DAG schedule is daily at 02:00 UTC with `catchup=False`,
+  `max_active_runs=1`, and `retries=2`.
+- Started Docker Desktop, built the image, and verified the scheduler
+  container can run `run_pipeline.py --step quality` against host PostgreSQL.
+- Airflow UI verified at `http://localhost:8181`; `/health` reported healthy.
+- Automated scheduled run `scheduled__2026-12-13T02:00:00+00:00` succeeded.
+- Manual run `manual_phase1_20261215` succeeded; all six tasks were SUCCESS.
+- Local `python run_pipeline.py --step all` regression check still completed
+  successfully.
+- Feature commit: `a3af145` (`feat(airflow): add medallion DAG and local Airflow stack`).
+
+### Failed / resolved (exact errors)
+
+- First Airflow webserver start failed to bind host port 8080:
+  - `Error response from daemon: ports are not available: exposing port TCP 0.0.0.0:8080 -> 127.0.0.1:0: listen tcp 0.0.0.0:8080: bind: An attempt was made to access a socket in a way forbidden by its access permissions.`
+  - Cause: Windows excluded TCP range `8026-8125` includes 8080.
+  - Resolution: host mapping changed to `8181:8080`.
+- Docker Desktop engine was not running at the start of Phase 1; started it,
+  then verified the engine was ready.
+- Docker commands from the workspace sandbox hit a named-pipe permission
+  restriction (`permission denied while trying to connect to the docker API at
+  npipe:////./pipe/dockerDesktopLinuxEngine`); required full-access approval.
+
+### Push status
+
+- Phase 1 commit `a3af145` (and the later docs update) still need user `git push`.
