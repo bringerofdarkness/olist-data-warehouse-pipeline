@@ -6,8 +6,8 @@ Last updated: 2026-12-15 (Asia/Dhaka)
 
 - Local path: `F:\Self Project\Olist Data engineering`
 - Remote: `https://github.com/bringerofdarkness/olist-data-warehouse-pipeline`
-- Active branch: `feature/v3-data-platform` (Phase 1 `a3af145` pushed;
-  Phase 2 Spark/Parquet and Phase 3 Kafka files/docs are verified locally and awaiting commit/push)
+- Active branch: `feature/v3-data-platform` (Phases 1–3 pushed at `f01eb86`;
+  Phase 4 `README.md` and doc updates are in the working tree awaiting commit/push)
 - Base `main`: tag `v2.0.0` at `7b5dd3a`
 - Local-only safety branch: `wip/pre-v3-refactor` at `fb6ed25` (old Django/Celery/multi-source experiments; not part of v3)
 
@@ -158,5 +158,5 @@ Last updated: 2026-12-15 (Asia/Dhaka)
   committed, and pushed. Airflow (`a3af145`) is implemented, tested, committed,
   and pushed; Spark (`olist-spark:3.5.3`) and Kafka (`olist_kafka_broker`) are
   implemented and verified locally, with commit and push pending.
-- The README currently describes the older architecture and should be updated
-  in Phase 4.
+- `README.md` was rewritten in Phase 4 to document the v3 platform;
+  commit and push of Phases 2–4 remain pending user action.

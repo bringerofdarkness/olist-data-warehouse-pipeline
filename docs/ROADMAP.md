@@ -26,30 +26,31 @@ Legend: `[x]` done, `[ ]` pending. Recommended order: Airflow, then PySpark/Parq
 - [x] Commit locally (`a3af145`)
 - [x] Push to origin (user action)
 
-## Phase 2 — PySpark Gold + Parquet — DONE (commit/push pending)
+## Phase 2 — PySpark Gold + Parquet — DONE
 
 - [x] Add a PySpark job (containerized/local mode) reading Silver via JDBC
 - [x] Compute monthly revenue by category (item-level `price`, distinct orders)
 - [x] Write partitioned Parquet (`year=YYYY/month=MM`) under a gitignored lake path (`lake/gold/monthly_revenue/`)
 - [ ] Optionally write the aggregate back to a PostgreSQL Gold table (deferred/optional)
 - [ ] Run via Airflow and verify output (optional DAG diff drafted for review)
-- [ ] Commit and push (user action)
+- [x] Commit and push (`bf3cc1f`, `1f4ac98`, `96b60ea`)
 
-## Phase 3 — Kafka streaming demo — DONE (commit/push pending)
+## Phase 3 — Kafka streaming demo — DONE
 
 - [x] Add single-node Kafka (KRaft) in Docker
 - [x] Python producer publishes Olist order events (keyed by `order_id`)
 - [x] Consumer writes idempotently to a Bronze stream table
 - [x] Commit offsets only after successful DB write
 - [x] Verify row counts and duplicate handling
-- [ ] Commit and push (user action)
+- [x] Commit and push (`62b2ea3`, `f01eb86`)
 
-## Phase 4 — Documentation & README rewrite — NEXT
+## Phase 4 — Documentation & README rewrite — DONE (commit/push pending)
 
-- [ ] Rewrite `README.md` for v3 (`run_pipeline.py`, Airflow DAG, PySpark/Parquet, Kafka stream) and remove stale v2 Django/Celery/Windows Task Scheduler claims
-- [ ] Add final architecture diagram and local runbook
-- [ ] Add Airflow, Spark/Parquet, and Kafka evidence (verified outputs)
-- [ ] Add honest CV bullets only for committed and verified work
+- [x] Rewrite `README.md` for v3 (`run_pipeline.py`, Airflow DAG, PySpark/Parquet, Kafka stream) and remove stale v2 Django/Celery/Windows Task Scheduler claims
+- [x] Add final architecture diagram and local runbook
+- [x] Add Airflow, Spark/Parquet, and Kafka evidence (verified outputs)
+- [x] Add honest CV bullets only for committed and verified work
+- [ ] Commit and push Phase 4 (user action)
 
 ## Explicit rule
 

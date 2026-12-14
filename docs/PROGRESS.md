@@ -115,3 +115,20 @@
 ### Push status
 
 - Phase 3 files and doc updates are in the working tree awaiting user commit and `git push` on `feature/v3-data-platform`.
+
+## 2026-12-15 — Phase 4 Documentation & README rewrite completed
+
+### Completed
+
+- Rewrote `README.md` for the v3 Data Platform covering:
+  - Executive summary, problem statement, design goals, and Tech Stack table.
+  - End-to-end architecture diagram (`CSV / Kafka KRaft -> Bronze -> Silver -> Gold + BI Views & PySpark Parquet Lake`, orchestrated by Apache Airflow).
+  - Medallion layer breakdown, `gold.fact_orders` order-item-payment grain caveat, and technology trade-offs.
+  - Step-by-step runbook for `run_pipeline.py`, Airflow (`:8181`), PySpark (`olist-spark:3.5.3`), and Kafka KRaft (`olist_kafka_broker`).
+  - Verified Phase 0–3 metrics/outputs, annotated repository tree marking legacy v2 Django/Celery files as deprecated/inactive, known limitations, and honest CV bullets.
+- Synced `docs/PROGRESS.md`, `docs/ROADMAP.md`, and `docs/CONTEXT.md`.
+
+### Push status
+
+- Phases 1–3 are committed and pushed on `origin/feature/v3-data-platform` (latest `f01eb86`).
+- Phase 4 changes (`README.md`, `docs/PROGRESS.md`, `docs/CONTEXT.md`, `docs/ROADMAP.md`) are in the working tree awaiting user commit and `git push`.
