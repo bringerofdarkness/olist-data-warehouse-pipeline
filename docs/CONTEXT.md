@@ -7,7 +7,7 @@ Last updated: 2026-12-15 (Asia/Dhaka)
 - Local path: `F:\Self Project\Olist Data engineering`
 - Remote: `https://github.com/bringerofdarkness/olist-data-warehouse-pipeline`
 - Active branch: `feature/v3-data-platform` (Phase 1 `a3af145` pushed;
-  Phase 2 Spark/Parquet files and doc updates are in the working tree awaiting commit/push)
+  Phase 2 Spark/Parquet and Phase 3 Kafka files/docs are verified locally and awaiting commit/push)
 - Base `main`: tag `v2.0.0` at `7b5dd3a`
 - Local-only safety branch: `wip/pre-v3-refactor` at `fb6ed25` (old Django/Celery/multi-source experiments; not part of v3)
 
@@ -108,6 +108,30 @@ Last updated: 2026-12-15 (Asia/Dhaka)
 - Optional Airflow DAG task diff for `olist_medallion_dag.py` is documented for
   review; the active 6-task batch DAG was left untouched.
 
+## Kafka Streaming Demo (Phase 3)
+
+- Files: `docker-compose.kafka.yml`, `docker/kafka/Dockerfile`,
+  `docker/kafka/requirements.txt`, `sql/07_bronze_stream_orders.sql`,
+  `kafka/producer.py`, `kafka/consumer.py`.
+- Broker: single-node `apache/kafka:3.9.0` in KRaft mode (no ZooKeeper),
+  container `olist_kafka_broker`, Compose project `olist_kafka`, advertising
+  `localhost:9092` (host) and `kafka:29092` (container network).
+- Client: `kafka-client` (`olist-kafka-client:1.0.0`, `confluent-kafka==2.6.1`,
+  `psycopg2-binary`, `python-dotenv`) reaching host PostgreSQL `olist_dw` via
+  `host.docker.internal:5432`.
+- Topic: `olist.orders` (3 partitions), keyed by `order_id`.
+- Table: `bronze.stream_orders` (`order_id TEXT PRIMARY KEY` + `kafka_topic`,
+  `kafka_partition`, `kafka_offset`, `event_timestamp`, `ingested_at`).
+- Consumer group `olist-bronze-orders-consumer` runs with
+  `enable.auto.commit=False`, writes batches idempotently via
+  `ON CONFLICT (order_id) DO NOTHING RETURNING order_id`, and commits Kafka
+  offsets synchronously only after `conn.commit()`.
+- Verified end-to-end:
+  - Producer published 100 events across 3 partitions `{0: 31, 1: 38, 2: 31}`.
+  - Initial consumer run: `consumed=100, inserted=100, duplicates_skipped=0`.
+  - Replay run: `consumed=100, inserted=0, duplicates_skipped=100`.
+  - DB check on `bronze.stream_orders`: `(100, 100, 0, 37)`.
+
 ## Config and environment
 
 - `.env` is gitignored. DB variables: `DB_NAME` (`olist_dw`), `DB_USER`,
@@ -118,9 +142,10 @@ Last updated: 2026-12-15 (Asia/Dhaka)
   `host.docker.internal` is for containers.
 - Local `.venv` Python is 3.13.13 and has `psycopg2` + `python-dotenv`;
   Django/Celery are not installed there.
-- Docker Desktop is installed and was running for Phase 1 and Phase 2 verification.
-  In the agent sandbox, Docker named-pipe access requires full-access approval.
-  Java is not installed on the host; use containers for Spark.
+- Docker Desktop is installed and was running for Phase 1, Phase 2, and Phase 3
+  verification. In the agent sandbox, Docker named-pipe access requires
+  full-access approval. Java is not installed on the host; use containers for
+  Spark.
 - The project is outside the agent workspace; file writes require approval.
 - The agent cannot authenticate to GitHub; the user pushes manually.
 
@@ -131,7 +156,7 @@ Last updated: 2026-12-15 (Asia/Dhaka)
 - Do not commit `data/`, `logs/`, `lake/`, `.env`, or `.venv`.
 - Do not claim Spark, Kafka, or Airflow on the CV until implemented, tested,
   committed, and pushed. Airflow (`a3af145`) is implemented, tested, committed,
-  and pushed; Spark (`olist-spark:3.5.3`) is implemented and verified locally,
-  with commit and push pending.
+  and pushed; Spark (`olist-spark:3.5.3`) and Kafka (`olist_kafka_broker`) are
+  implemented and verified locally, with commit and push pending.
 - The README currently describes the older architecture and should be updated
-  in the final docs phase.
+  in Phase 4.

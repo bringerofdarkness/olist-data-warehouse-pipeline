@@ -35,19 +35,20 @@ Legend: `[x]` done, `[ ]` pending. Recommended order: Airflow, then PySpark/Parq
 - [ ] Run via Airflow and verify output (optional DAG diff drafted for review)
 - [ ] Commit and push (user action)
 
-## Phase 3 — Kafka streaming demo — NEXT
+## Phase 3 — Kafka streaming demo — DONE (commit/push pending)
 
-- [ ] Add single-node Kafka (KRaft) in Docker
-- [ ] Python producer publishes Olist order events (keyed by `order_id`)
-- [ ] Consumer writes idempotently to a Bronze stream table
-- [ ] Commit offsets only after successful DB write
-- [ ] Verify row counts and duplicate handling
-- [ ] Commit and push
+- [x] Add single-node Kafka (KRaft) in Docker
+- [x] Python producer publishes Olist order events (keyed by `order_id`)
+- [x] Consumer writes idempotently to a Bronze stream table
+- [x] Commit offsets only after successful DB write
+- [x] Verify row counts and duplicate handling
+- [ ] Commit and push (user action)
 
-## Phase 4 — README / CV update — PENDING
+## Phase 4 — Documentation & README rewrite — NEXT
 
+- [ ] Rewrite `README.md` for v3 (`run_pipeline.py`, Airflow DAG, PySpark/Parquet, Kafka stream) and remove stale v2 Django/Celery/Windows Task Scheduler claims
 - [ ] Add final architecture diagram and local runbook
-- [ ] Add Airflow, Spark/Parquet, and Kafka evidence (screenshots/output)
+- [ ] Add Airflow, Spark/Parquet, and Kafka evidence (verified outputs)
 - [ ] Add honest CV bullets only for committed and verified work
 
 ## Explicit rule

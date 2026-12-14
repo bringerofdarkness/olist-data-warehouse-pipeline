@@ -97,3 +97,21 @@
 ### Push status
 
 - Phase 2 files and doc updates are in the working tree awaiting user commit and `git push` on `feature/v3-data-platform`.
+
+## 2026-12-15 — Phase 3 Kafka streaming demo completed
+
+### Completed
+
+- Added `docker-compose.kafka.yml` (single-node `apache/kafka:3.9.0` KRaft broker + `client`-profile `kafka-client` service), `docker/kafka/Dockerfile`, and `docker/kafka/requirements.txt` (`confluent-kafka==2.6.1`, `psycopg2-binary>=2.9.9`, `python-dotenv>=1.0.0`).
+- Added `sql/07_bronze_stream_orders.sql` defining `bronze.stream_orders` (`order_id TEXT PRIMARY KEY` + `kafka_topic`, `kafka_partition`, `kafka_offset`, `event_timestamp`, `ingested_at`).
+- Added `kafka/producer.py` (publishes JSON Olist order events from `data/olist_orders_dataset.csv` keyed by `order_id` with `acks="all"`) and `kafka/consumer.py` (`enable.auto.commit=False`, batch upsert via `ON CONFLICT (order_id) DO NOTHING RETURNING order_id`, synchronous offset commit strictly after PostgreSQL `conn.commit()`).
+- Verified end-to-end in Docker:
+  - Broker (`olist_kafka_broker`, `apache/kafka:3.9.0` KRaft): healthy.
+  - Producer: published 100 `order_id`-keyed events to topic `olist.orders` across 3 partitions `{0: 31, 1: 38, 2: 31}`.
+  - Consumer initial run: `consumed=100 | inserted=100 | duplicates_skipped=0`.
+  - Replay verification: `consumed=100 | inserted=0 | duplicates_skipped=100`.
+  - DB check on `bronze.stream_orders`: `(100, 100, 0, 37)` (`COUNT(*) = 100`, `COUNT(DISTINCT order_id) = 100`, offsets `0`–`37`).
+
+### Push status
+
+- Phase 3 files and doc updates are in the working tree awaiting user commit and `git push` on `feature/v3-data-platform`.

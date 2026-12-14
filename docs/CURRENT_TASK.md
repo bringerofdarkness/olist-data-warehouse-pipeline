@@ -1,51 +1,52 @@
-# Current Task — Phase 3: Kafka Streaming Demo
+# Current Task — Phase 4: Documentation & README Rewrite
 
 ## Goal
 
-Add a single-node Kafka (KRaft) demo in Docker with a Python producer that publishes Olist order events keyed by `order_id` and an idempotent Python consumer that persists events to a Bronze stream table in `olist_dw`, committing Kafka offsets only after a successful database write.
+Rewrite `README.md` so it accurately reflects the verified v3 Data Platform architecture (`run_pipeline.py` CLI, Apache Airflow DAG, containerized PySpark + partitioned Parquet lake, and Kafka KRaft idempotent streaming demo), removing stale v2 Django/Celery/Windows Task Scheduler/`core_pipeline/` references, and prepare honest CV bullets once all work is committed and pushed.
 
 ## Read first
 
 - `docs/CONTEXT.md`
-- `docs/ROADMAP.md`
 - `docs/PROGRESS.md`
-- `config.py`
-- `sql/00_create_schemas.sql`
-- `sql/01_bronze_load.sql`
+- `docs/ROADMAP.md`
+- `README.md`
+- `run_pipeline.py`
+- `airflow/dags/olist_medallion_dag.py`
+- `spark/monthly_revenue.py`
+- `kafka/producer.py` & `kafka/consumer.py`
 
 ## Exact work
 
-1. **Infrastructure (Kafka KRaft in Docker):**
-   - Add a standalone `docker-compose.kafka.yml` (single-node Kafka in KRaft mode, no ZooKeeper) and any needed `docker/kafka/` client Dockerfile/requirements, keeping it separate from `docker-compose.airflow.yml` and legacy `docker-compose.yml`.
-2. **Bronze stream table:**
-   - Add DDL (e.g., `sql/07_bronze_stream_orders.sql` or integrated DDL) for `bronze.stream_orders` with `order_id` primary/unique key and ingestion metadata (`kafka_topic`, `kafka_partition`, `kafka_offset`, `ingested_at`) so writes are idempotent (`ON CONFLICT (order_id) DO NOTHING` or upsert).
-3. **Producer & Consumer:**
-   - Producer (`kafka/producer.py`): reads sample Olist order rows (from `data/olist_orders_dataset.csv` or `bronze.raw_orders`), serializes JSON events, and publishes to an `olist.orders` topic keyed by `order_id`.
-   - Consumer (`kafka/consumer.py`): disables auto-commit (`enable_auto_commit=False`), writes batches/messages idempotently to `bronze.stream_orders` in PostgreSQL (`olist_dw`), and commits offsets only after the DB transaction commits.
-4. **Verification:**
-   - Verify topic creation, producer publishing, consumer DB writes, and duplicate replay idempotency (re-sending events does not create duplicate rows).
+1. **Rewrite `README.md` for v3:**
+   - Replace stale v2 references (`core_pipeline/`, Django REST API on `8085`, Celery/Redis as primary orchestration, Windows Task Scheduler, old `public.pipeline_runs` tracking, `psycopg` v3 claims) with the real v3 architecture.
+   - Document the end-to-end architecture diagram (`CSV / Kafka KRaft -> PostgreSQL Bronze -> Silver -> Gold + BI Views & PySpark Parquet Lake`, orchestrated by Apache Airflow).
+   - Provide an accurate local runbook covering:
+     - Local CLI (`python run_pipeline.py --step {all|schemas|bronze|silver|gold|quality|views}`)
+     - Apache Airflow Docker stack (`docker-compose.airflow.yml`, UI at `http://localhost:8181`)
+     - PySpark Parquet job (`docker/spark/Dockerfile`, `olist-spark:3.5.3`, `lake/gold/monthly_revenue/year=YYYY/month=MM/`)
+     - Kafka KRaft streaming demo (`docker-compose.kafka.yml`, `olist.orders`, `bronze.stream_orders`)
+   - Note the legacy v2 Django/Celery files as deprecated/retained only for reference (or out of the active v3 path) and document the `gold.fact_orders` grain / item-level revenue design accurately.
+2. **Evidence & CV bullets:**
+   - Include verified metrics/outputs from Phases 0–3 (no fabricated stats).
+   - Draft honest CV bullets covering PostgreSQL Medallion DW, Airflow, PySpark/Parquet, and Kafka KRaft (to be claimed only after all Phase 2–4 commits are pushed).
+3. **Final docs sync:**
+   - Update `docs/PROGRESS.md`, `docs/CONTEXT.md`, and `docs/ROADMAP.md` once Phase 4 is verified, committed, and pushed.
 
 ## Files to create / touch
 
-- `docker-compose.kafka.yml`
-- `docker/kafka/Dockerfile` / `docker/kafka/requirements.txt` (if containerized client is used)
-- `sql/07_bronze_stream_orders.sql`
-- `kafka/producer.py`
-- `kafka/consumer.py`
-- `docs/CURRENT_TASK.md`, `docs/PROGRESS.md`, `docs/CONTEXT.md`, `docs/ROADMAP.md`
+- `README.md`
+- `docs/PROGRESS.md`
+- `docs/CONTEXT.md`
+- `docs/ROADMAP.md`
 
 ## Blocker
 
-- Docker Desktop engine must be running for Kafka KRaft container(s).
-- Project writes and Docker commands require approval in the agent environment.
-- Host PostgreSQL `olist_dw` must be reachable from containers via `host.docker.internal:5432` (and `localhost:5432` for local Python runs).
-- Pushing to GitHub must be run manually by the user.
+- Ensure Phase 2 and Phase 3 changes are committed and pushed on `feature/v3-data-platform` before claiming Spark/Kafka on the CV.
+- Project writes and git/GitHub pushes require user approval / manual `git push`.
 
 ## Definition of done
 
-- Single-node Kafka (KRaft) boots cleanly via `docker compose -f docker-compose.kafka.yml up -d`.
-- Producer publishes Olist order events keyed by `order_id` to Kafka.
-- Consumer writes idempotently to `bronze.stream_orders` with manual offset commits after DB commit.
-- Replaying/duplicating messages produces zero duplicate `order_id` rows in `bronze.stream_orders`.
-- Existing batch pipeline (`run_pipeline.py --step all`) and Airflow DAG remain unbroken.
-- Changes are committed and pushed on `feature/v3-data-platform`, and `docs/PROGRESS.md` is updated.
+- `README.md` accurately matches the actual v3 codebase, commands, ports, and verified outputs with zero stale v2 execution instructions.
+- Verified evidence/outputs from Phases 0–3 are documented cleanly.
+- Honest CV bullets are ready and gated only on final commit & push.
+- `docs/PROGRESS.md`, `docs/CONTEXT.md`, and `docs/ROADMAP.md` mark Phase 4 complete, and all changes are committed and pushed on `feature/v3-data-platform`.
