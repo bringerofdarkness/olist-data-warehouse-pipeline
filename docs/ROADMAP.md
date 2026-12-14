@@ -1,0 +1,54 @@
+# v3 Roadmap
+
+Last updated: 2026-12-15 (Asia/Dhaka)
+
+Legend: `[x]` done, `[ ]` pending. Recommended order: Airflow, then PySpark/Parquet, then Kafka.
+
+## Phase 0 — Baseline pipeline reliability — DONE
+
+- [x] Preserve pre-v3 WIP on `wip/pre-v3-refactor` (`fb6ed25`)
+- [x] Create `feature/v3-data-platform` from `main` / `v2.0.0` (`7b5dd3a`)
+- [x] Add project-root `config.py` with `.env` DB settings
+- [x] Move the 7 core CSV loads from SQL `COPY FROM` to Python client-side `copy_expert`
+- [x] Make `sql/01_bronze_load.sql` DDL-only; remove hard-coded Windows paths
+- [x] Add `psycopg2-binary` and `python-dotenv` to `requirements.txt`
+- [x] Replace the runner with an explicit `--step` CLI and per-step transactions
+- [x] Verify full pipeline, quality checks, and Gold views
+- [x] Commits `99d5adb`, `07c5538`; pushed to `origin/feature/v3-data-platform`
+
+## Phase 1 — Apache Airflow DAG — NEXT
+
+- [ ] Add a minimal Airflow Docker stack (LocalExecutor) separate from the legacy Celery services
+- [ ] Create a DAG with chained tasks: schemas → bronze → silver → gold → quality → views
+- [ ] Each task calls `python /app/run_pipeline.py --step <step>`
+- [ ] Configure retries, `catchup=False`, `max_active_runs=1`
+- [ ] Run one DAG execution against local PostgreSQL and verify all tasks succeed
+- [ ] Commit and push
+
+## Phase 2 — PySpark Gold + Parquet — PENDING
+
+- [ ] Add a PySpark job (containerized/local mode) reading Silver via JDBC
+- [ ] Compute monthly revenue by category (item-level `price`, distinct orders)
+- [ ] Write partitioned Parquet (`year=YYYY/month=MM`) under a gitignored lake path
+- [ ] Optionally write the aggregate back to a PostgreSQL Gold table
+- [ ] Run via Airflow and verify output
+- [ ] Commit and push
+
+## Phase 3 — Kafka streaming demo — PENDING
+
+- [ ] Add single-node Kafka (KRaft) in Docker
+- [ ] Python producer publishes Olist order events (keyed by `order_id`)
+- [ ] Consumer writes idempotently to a Bronze stream table
+- [ ] Commit offsets only after successful DB write
+- [ ] Verify row counts and duplicate handling
+- [ ] Commit and push
+
+## Phase 4 — README / CV update — PENDING
+
+- [ ] Add final architecture diagram and local runbook
+- [ ] Add Airflow, Spark/Parquet, and Kafka evidence (screenshots/output)
+- [ ] Add honest CV bullets only for committed and verified work
+
+## Explicit rule
+
+Do not list Spark, Kafka, or Airflow as project experience on the CV until the feature is implemented, verified, committed, and pushed.
