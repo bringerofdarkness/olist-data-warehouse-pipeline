@@ -28,7 +28,9 @@ def configure_logging() -> None:
 def build_spark_session(app_name: str, master: str, jdbc_jar: str) -> SparkSession:
     builder = SparkSession.builder.appName(app_name).master(master)
     if jdbc_jar and Path(jdbc_jar).is_file():
-        builder = builder.config("spark.jars", jdbc_jar)
+        builder = builder.config("spark.jars", jdbc_jar).config(
+            "spark.driver.extraClassPath", jdbc_jar
+        )
     elif jdbc_jar:
         LOGGER.warning("JDBC jar not found at %s; relying on Spark classpath.", jdbc_jar)
 

@@ -19,4 +19,7 @@ WORKDIR /app
 COPY docker/spark/requirements.txt /tmp/spark-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/spark-requirements.txt
 
+COPY config.py /app/config.py
+COPY spark /app/spark
+
 CMD ["python", "/app/spark/monthly_revenue.py"]
