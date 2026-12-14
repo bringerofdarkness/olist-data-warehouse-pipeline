@@ -81,4 +81,19 @@
 
 ### Push status
 
-- Phase 1 commit `a3af145` (and the later docs update) still need user `git push`.
+- Phase 1 commit `a3af145` and docs were pushed by the user to `origin/feature/v3-data-platform`.
+
+## 2026-12-15 — Phase 2 PySpark Gold + Parquet completed
+
+### Completed
+
+- Added `spark/monthly_revenue.py`: reads `silver.order_details` and `silver.final_products` from `olist_dw` via JDBC, computes monthly revenue (`SUM(price)`), `COUNT(DISTINCT order_id)`, and item counts by `category` without `gold.fact_orders` payment fan-out, and writes partitioned Parquet (`year=YYYY/month=MM/`).
+- Added `docker/spark/Dockerfile` (`python:3.11-slim-bookworm` + `default-jre-headless` + bundled `postgresql-42.7.4.jar`) and `docker/spark/requirements.txt` (`pyspark==3.5.3`, `python-dotenv>=1.0.0`) so Spark runs without host Java.
+- Added `lake/` to `.gitignore`.
+- Built Docker image `olist-spark:3.5.3` and ran it against host PostgreSQL `olist_dw` via `host.docker.internal` with `lake/` mounted.
+- Verified execution wrote 1,274 aggregated rows as partitioned Parquet under `lake/gold/monthly_revenue/year=YYYY/month=MM/`.
+- Drafted optional Airflow DAG integration diff for `airflow/dags/olist_medallion_dag.py` for user review (kept separate from the active 6-task batch DAG for now).
+
+### Push status
+
+- Phase 2 files and doc updates are in the working tree awaiting user commit and `git push` on `feature/v3-data-platform`.

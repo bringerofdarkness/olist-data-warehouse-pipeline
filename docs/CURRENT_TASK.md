@@ -1,50 +1,51 @@
-# Current Task — Phase 2: PySpark Gold + Parquet
+# Current Task — Phase 3: Kafka Streaming Demo
 
 ## Goal
 
-Add a containerized PySpark job that reads `silver` tables from PostgreSQL (`olist_dw`) via JDBC, computes monthly revenue by product category without payment fan-out, and writes partitioned Parquet (`year=YYYY/month=MM/`) to a gitignored data lake path, then wire it into Airflow.
+Add a single-node Kafka (KRaft) demo in Docker with a Python producer that publishes Olist order events keyed by `order_id` and an idempotent Python consumer that persists events to a Bronze stream table in `olist_dw`, committing Kafka offsets only after a successful database write.
 
 ## Read first
 
 - `docs/CONTEXT.md`
 - `docs/ROADMAP.md`
+- `docs/PROGRESS.md`
 - `config.py`
-- `sql/02_silver_transform.sql`
-- `sql/06_bi_views.sql`
+- `sql/00_create_schemas.sql`
+- `sql/01_bronze_load.sql`
 
 ## Exact work
 
-1. **Turn 1 (PySpark job & container files):**
-   - Create `spark/monthly_revenue.py`:
-     - Read `silver.order_details` and `silver.final_products` from `olist_dw` via JDBC.
-     - Compute monthly revenue by `category` using item-level `price` and `COUNT(DISTINCT order_id)` (avoiding `gold.fact_orders` payment fan-out).
-     - Write partitioned Parquet to `lake/gold/monthly_revenue/year=YYYY/month=MM/`.
-   - Create `docker/spark/Dockerfile` and `docker/spark/requirements.txt` with Java + PySpark + PostgreSQL JDBC driver (no dependency on host Java).
-   - Add `lake/` to `.gitignore`.
-2. **Turn 2 (Airflow integration & verification):**
-   - Wire the containerized PySpark job into Docker / Airflow (`olist_medallion` DAG or companion task).
-   - Build and run the PySpark container against `olist_dw`, verify Parquet partitions and metrics against `silver.order_details`.
-3. **Turn 3 (Docs & handoff):**
-   - Update `docs/PROGRESS.md`, `docs/CONTEXT.md`, and `docs/ROADMAP.md`, then commit and push on `feature/v3-data-platform`.
+1. **Infrastructure (Kafka KRaft in Docker):**
+   - Add a standalone `docker-compose.kafka.yml` (single-node Kafka in KRaft mode, no ZooKeeper) and any needed `docker/kafka/` client Dockerfile/requirements, keeping it separate from `docker-compose.airflow.yml` and legacy `docker-compose.yml`.
+2. **Bronze stream table:**
+   - Add DDL (e.g., `sql/07_bronze_stream_orders.sql` or integrated DDL) for `bronze.stream_orders` with `order_id` primary/unique key and ingestion metadata (`kafka_topic`, `kafka_partition`, `kafka_offset`, `ingested_at`) so writes are idempotent (`ON CONFLICT (order_id) DO NOTHING` or upsert).
+3. **Producer & Consumer:**
+   - Producer (`kafka/producer.py`): reads sample Olist order rows (from `data/olist_orders_dataset.csv` or `bronze.raw_orders`), serializes JSON events, and publishes to an `olist.orders` topic keyed by `order_id`.
+   - Consumer (`kafka/consumer.py`): disables auto-commit (`enable_auto_commit=False`), writes batches/messages idempotently to `bronze.stream_orders` in PostgreSQL (`olist_dw`), and commits offsets only after the DB transaction commits.
+4. **Verification:**
+   - Verify topic creation, producer publishing, consumer DB writes, and duplicate replay idempotency (re-sending events does not create duplicate rows).
 
-## Files touched
+## Files to create / touch
 
-- `docs/CURRENT_TASK.md`
-- `spark/monthly_revenue.py`
-- `docker/spark/Dockerfile`
-- `docker/spark/requirements.txt`
-- `.gitignore`
+- `docker-compose.kafka.yml`
+- `docker/kafka/Dockerfile` / `docker/kafka/requirements.txt` (if containerized client is used)
+- `sql/07_bronze_stream_orders.sql`
+- `kafka/producer.py`
+- `kafka/consumer.py`
+- `docs/CURRENT_TASK.md`, `docs/PROGRESS.md`, `docs/CONTEXT.md`, `docs/ROADMAP.md`
 
 ## Blocker
 
-- Java is not installed on the Windows host; Spark must run inside Docker.
-- Docker commands and file writes outside the agent workspace require approval.
+- Docker Desktop engine must be running for Kafka KRaft container(s).
+- Project writes and Docker commands require approval in the agent environment.
+- Host PostgreSQL `olist_dw` must be reachable from containers via `host.docker.internal:5432` (and `localhost:5432` for local Python runs).
 - Pushing to GitHub must be run manually by the user.
 
 ## Definition of done
 
-- Containerized PySpark job reads `silver.order_details` and `silver.final_products` via JDBC and writes `lake/gold/monthly_revenue/year=YYYY/month=MM/*.parquet`.
-- Aggregated revenue and distinct order counts match item-level `silver.order_details` (no payment fan-out).
-- Job runs cleanly via Airflow / Docker without modifying host Java.
-- `lake/` is gitignored and not committed.
+- Single-node Kafka (KRaft) boots cleanly via `docker compose -f docker-compose.kafka.yml up -d`.
+- Producer publishes Olist order events keyed by `order_id` to Kafka.
+- Consumer writes idempotently to `bronze.stream_orders` with manual offset commits after DB commit.
+- Replaying/duplicating messages produces zero duplicate `order_id` rows in `bronze.stream_orders`.
+- Existing batch pipeline (`run_pipeline.py --step all`) and Airflow DAG remain unbroken.
 - Changes are committed and pushed on `feature/v3-data-platform`, and `docs/PROGRESS.md` is updated.

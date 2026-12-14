@@ -16,7 +16,7 @@ Legend: `[x]` done, `[ ]` pending. Recommended order: Airflow, then PySpark/Parq
 - [x] Verify full pipeline, quality checks, and Gold views
 - [x] Commits `99d5adb`, `07c5538`; pushed to `origin/feature/v3-data-platform`
 
-## Phase 1 — Apache Airflow DAG — DONE (push pending)
+## Phase 1 — Apache Airflow DAG — DONE
 
 - [x] Add a minimal Airflow Docker stack (LocalExecutor) separate from the legacy Celery services
 - [x] Create a DAG with chained tasks: schemas → bronze → silver → gold → quality → views
@@ -24,18 +24,18 @@ Legend: `[x]` done, `[ ]` pending. Recommended order: Airflow, then PySpark/Parq
 - [x] Configure retries, `catchup=False`, `max_active_runs=1`
 - [x] Run one DAG execution against local PostgreSQL and verify all tasks succeed
 - [x] Commit locally (`a3af145`)
-- [ ] Push to origin (user action)
+- [x] Push to origin (user action)
 
-## Phase 2 — PySpark Gold + Parquet — NEXT
+## Phase 2 — PySpark Gold + Parquet — DONE (commit/push pending)
 
-- [ ] Add a PySpark job (containerized/local mode) reading Silver via JDBC
-- [ ] Compute monthly revenue by category (item-level `price`, distinct orders)
-- [ ] Write partitioned Parquet (`year=YYYY/month=MM`) under a gitignored lake path
-- [ ] Optionally write the aggregate back to a PostgreSQL Gold table
-- [ ] Run via Airflow and verify output
-- [ ] Commit and push
+- [x] Add a PySpark job (containerized/local mode) reading Silver via JDBC
+- [x] Compute monthly revenue by category (item-level `price`, distinct orders)
+- [x] Write partitioned Parquet (`year=YYYY/month=MM`) under a gitignored lake path (`lake/gold/monthly_revenue/`)
+- [ ] Optionally write the aggregate back to a PostgreSQL Gold table (deferred/optional)
+- [ ] Run via Airflow and verify output (optional DAG diff drafted for review)
+- [ ] Commit and push (user action)
 
-## Phase 3 — Kafka streaming demo — PENDING
+## Phase 3 — Kafka streaming demo — NEXT
 
 - [ ] Add single-node Kafka (KRaft) in Docker
 - [ ] Python producer publishes Olist order events (keyed by `order_id`)

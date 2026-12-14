@@ -6,11 +6,10 @@ Last updated: 2026-12-15 (Asia/Dhaka)
 
 - Local path: `F:\Self Project\Olist Data engineering`
 - Remote: `https://github.com/bringerofdarkness/olist-data-warehouse-pipeline`
-- Active branch: `feature/v3-data-platform` (origin last verified at `c89e85c`;
-  local Phase 1 commit `a3af145` is not pushed yet)
+- Active branch: `feature/v3-data-platform` (Phase 1 `a3af145` pushed;
+  Phase 2 Spark/Parquet files and doc updates are in the working tree awaiting commit/push)
 - Base `main`: tag `v2.0.0` at `7b5dd3a`
 - Local-only safety branch: `wip/pre-v3-refactor` at `fb6ed25` (old Django/Celery/multi-source experiments; not part of v3)
-- Working tree was clean when Phase 1 verification finished.
 
 ## Actual entrypoints
 
@@ -93,6 +92,22 @@ Last updated: 2026-12-15 (Asia/Dhaka)
 - Containers reach host PostgreSQL `olist_dw` via `host.docker.internal`
   (verified).
 
+## PySpark / Parquet Lake (Phase 2)
+
+- Files: `spark/monthly_revenue.py`, `docker/spark/Dockerfile`,
+  `docker/spark/requirements.txt`, `.gitignore` (`lake/`).
+- Image: `olist-spark:3.5.3` (`python:3.11-slim-bookworm`, `default-jre-headless`,
+  `pyspark==3.5.3`, bundled `postgresql-42.7.4.jar` at `/opt/spark-jars/`).
+- Job reads `silver.order_details` and `silver.final_products` from `olist_dw`
+  via JDBC (`host.docker.internal:5432`), computes monthly revenue (`SUM(price)`),
+  `COUNT(DISTINCT order_id)`, and item counts by `category` without payment
+  fan-out, and writes partitioned Parquet to
+  `lake/gold/monthly_revenue/year=YYYY/month=MM/`.
+- Verified in Docker (`olist-spark:3.5.3`): wrote 1,274 rows to
+  `lake/gold/monthly_revenue`.
+- Optional Airflow DAG task diff for `olist_medallion_dag.py` is documented for
+  review; the active 6-task batch DAG was left untouched.
+
 ## Config and environment
 
 - `.env` is gitignored. DB variables: `DB_NAME` (`olist_dw`), `DB_USER`,
@@ -103,7 +118,7 @@ Last updated: 2026-12-15 (Asia/Dhaka)
   `host.docker.internal` is for containers.
 - Local `.venv` Python is 3.13.13 and has `psycopg2` + `python-dotenv`;
   Django/Celery are not installed there.
-- Docker Desktop is installed and was running for Phase 1 verification.
+- Docker Desktop is installed and was running for Phase 1 and Phase 2 verification.
   In the agent sandbox, Docker named-pipe access requires full-access approval.
   Java is not installed on the host; use containers for Spark.
 - The project is outside the agent workspace; file writes require approval.
@@ -113,9 +128,10 @@ Last updated: 2026-12-15 (Asia/Dhaka)
 
 - Keep the existing pipeline working and tested after every change.
 - Make small, meaningful commits on `feature/v3-data-platform`.
-- Do not commit `data/`, `logs/`, `.env`, or `.venv`.
+- Do not commit `data/`, `logs/`, `lake/`, `.env`, or `.venv`.
 - Do not claim Spark, Kafka, or Airflow on the CV until implemented, tested,
-  committed, and pushed. Airflow is implemented and tested in local commit
-  `a3af145`; user push is pending.
+  committed, and pushed. Airflow (`a3af145`) is implemented, tested, committed,
+  and pushed; Spark (`olist-spark:3.5.3`) is implemented and verified locally,
+  with commit and push pending.
 - The README currently describes the older architecture and should be updated
   in the final docs phase.
