@@ -103,9 +103,9 @@ The v3 platform was engineered around six explicit goals:
 - **Gold (`gold` schema):** Analytics-ready Star Schema (`fact_orders`, `dim_customers`, `dim_products`, `dim_sellers`, `dim_date`) with B-tree indexes and three BI views (`vw_kpi_summary`, `vw_monthly_revenue`, `vw_revenue_by_category`).
 
 ### Important Data Modeling Note: `gold.fact_orders` Grain Caveat
-In [03_gold_model.sql](file:///F:/Self%20Project/Olist%20Data%20engineering/sql/03_gold_model.sql), `gold.fact_orders` left-joins `silver.clean_orders` to **both** `silver.clean_order_items` and `silver.clean_order_payments` on `order_id`. That produces an **order-item-payment** grain (`118,434` rows vs. `112,650` rows in `silver.order_details`).
+In [sql/03_gold_model.sql](sql/03_gold_model.sql), `gold.fact_orders` left-joins `silver.clean_orders` to **both** `silver.clean_order_items` and `silver.clean_order_payments` on `order_id`. That produces an **order-item-payment** grain (`118,434` rows vs. `112,650` rows in `silver.order_details`).
 - Because multiple payment records per order fan out item rows, summing `payment_value` (or `price` across payment-fanned rows in `fact_orders`) can overcount revenue on multi-payment orders.
-- Always use `COUNT(DISTINCT order_id)` for order counts, and compute item-level revenue from `silver.order_details` (as implemented in the Phase 2 PySpark job [monthly_revenue.py](file:///F:/Self%20Project/Olist%20Data%20engineering/spark/monthly_revenue.py)) to guarantee zero payment fan-out.
+- Always use `COUNT(DISTINCT order_id)` for order counts, and compute item-level revenue from `silver.order_details` (as implemented in the Phase 2 PySpark job [spark/monthly_revenue.py](spark/monthly_revenue.py)) to guarantee zero payment fan-out.
 
 ---
 
@@ -129,29 +129,29 @@ Earlier v2 experiments included a Django REST + Celery + Redis control plane (`m
 ## 5. Data Flow & Pipeline Execution
 
 ### A. Batch CLI Path (`run_pipeline.py`)
-[`run_pipeline.py`](file:///F:/Self%20Project/Olist%20Data%20engineering/run_pipeline.py) executes steps sequentially (`schemas → bronze → silver → gold → quality → views`), each in its own transaction:
-1. `schemas` — runs [00_create_schemas.sql](file:///F:/Self%20Project/Olist%20Data%20engineering/sql/00_create_schemas.sql) to ensure `bronze`, `silver`, and `gold` schemas exist.
-2. `bronze` — runs DDL in [01_bronze_load.sql](file:///F:/Self%20Project/Olist%20Data%20engineering/sql/01_bronze_load.sql), truncates the 7 core Bronze tables, and streams CSVs from `data/` via `cursor.copy_expert("COPY ... FROM STDIN WITH (FORMAT CSV, HEADER TRUE)")`.
-3. `silver` — runs [02_silver_transform.sql](file:///F:/Self%20Project/Olist%20Data%20engineering/sql/02_silver_transform.sql) to rebuild all 8 Silver tables with type casting, null filtering, category translation, and `silver.order_details`.
-4. `gold` — runs [03_gold_model.sql](file:///F:/Self%20Project/Olist%20Data%20engineering/sql/03_gold_model.sql) to rebuild the 4 dimensions, `gold.fact_orders`, and B-tree indexes.
-5. `quality` — runs [`run_quality_checks`](file:///F:/Self%20Project/Olist%20Data%20engineering/quality_checks.py#L33-L50) in [quality_checks.py](file:///F:/Self%20Project/Olist%20Data%20engineering/quality_checks.py).
-6. `views` — runs [06_bi_views.sql](file:///F:/Self%20Project/Olist%20Data%20engineering/sql/06_bi_views.sql) to create/replace the 3 Gold BI views.
+[`run_pipeline.py`](run_pipeline.py) executes steps sequentially (`schemas → bronze → silver → gold → quality → views`), each in its own transaction:
+1. `schemas` — runs [sql/00_create_schemas.sql](sql/00_create_schemas.sql) to ensure `bronze`, `silver`, and `gold` schemas exist.
+2. `bronze` — runs DDL in [sql/01_bronze_load.sql](sql/01_bronze_load.sql), truncates the 7 core Bronze tables, and streams CSVs from `data/` via `cursor.copy_expert("COPY ... FROM STDIN WITH (FORMAT CSV, HEADER TRUE)")`.
+3. `silver` — runs [sql/02_silver_transform.sql](sql/02_silver_transform.sql) to rebuild all 8 Silver tables with type casting, null filtering, category translation, and `silver.order_details`.
+4. `gold` — runs [sql/03_gold_model.sql](sql/03_gold_model.sql) to rebuild the 4 dimensions, `gold.fact_orders`, and B-tree indexes.
+5. `quality` — runs [`run_quality_checks`](quality_checks.py#L33-L50) in [quality_checks.py](quality_checks.py).
+6. `views` — runs [sql/06_bi_views.sql](sql/06_bi_views.sql) to create/replace the 3 Gold BI views.
 
 ### B. Apache Airflow Orchestration Path (`olist_medallion`)
-Defined in [olist_medallion_dag.py](file:///F:/Self%20Project/Olist%20Data%20engineering/airflow/dags/olist_medallion_dag.py) and deployed via [docker-compose.airflow.yml](file:///F:/Self%20Project/Olist%20Data%20engineering/docker-compose.airflow.yml):
+Defined in [airflow/dags/olist_medallion_dag.py](airflow/dags/olist_medallion_dag.py) and deployed via [docker-compose.airflow.yml](docker-compose.airflow.yml):
 - **Schedule:** `0 2 * * *` (daily at `02:00 UTC`), `catchup=False`, `max_active_runs=1`.
 - **Resilience:** `retries=2`, `retry_delay=1 minute`.
 - **Task Chain:** `schemas >> bronze >> silver >> gold >> quality >> views`, each running `cd /app && python run_pipeline.py --step <step>` via `BashOperator`.
 - **UI & Metadata:** Dedicated `postgres:16-alpine` metadata container (`olist_airflow_postgres`); Web UI exposed at `http://localhost:8181` (mapped from `8080` to avoid Windows excluded TCP port range `8026–8125`).
 
 ### C. PySpark Gold + Partitioned Parquet Path
-Implemented in [monthly_revenue.py](file:///F:/Self%20Project/Olist%20Data%20engineering/spark/monthly_revenue.py) and containerized in [docker/spark/Dockerfile](file:///F:/Self%20Project/Olist%20Data%20engineering/docker/spark/Dockerfile) (`olist-spark:3.5.3` with Java 17 JRE + `pyspark==3.5.3` + bundled `postgresql-42.7.4.jar`):
+Implemented in [spark/monthly_revenue.py](spark/monthly_revenue.py) and containerized in [docker/spark/Dockerfile](docker/spark/Dockerfile) (`olist-spark:3.5.3` with Java 17 JRE + `pyspark==3.5.3` + bundled `postgresql-42.7.4.jar`):
 - Reads `silver.order_details` and `silver.final_products` from `olist_dw` via JDBC (`host.docker.internal:5432`).
 - Joins on `product_id`, fills missing categories with `'unknown'`, filters null dates/prices, and aggregates `monthly_revenue` (`ROUND(SUM(price), 2)`), `total_orders` (`COUNT(DISTINCT order_id)`), and `total_items` by `(year, month, category)`.
 - Writes partitioned Parquet to `lake/gold/monthly_revenue/year=YYYY/month=MM/`.
 
 ### D. Kafka KRaft Idempotent Streaming Path
-Implemented in [docker-compose.kafka.yml](file:///F:/Self%20Project/Olist%20Data%20engineering/docker-compose.kafka.yml), [07_bronze_stream_orders.sql](file:///F:/Self%20Project/Olist%20Data%20engineering/sql/07_bronze_stream_orders.sql), [producer.py](file:///F:/Self%20Project/Olist%20Data%20engineering/kafka/producer.py), and [consumer.py](file:///F:/Self%20Project/Olist%20Data%20engineering/kafka/consumer.py):
+Implemented in [docker-compose.kafka.yml](docker-compose.kafka.yml), [sql/07_bronze_stream_orders.sql](sql/07_bronze_stream_orders.sql), [kafka/producer.py](kafka/producer.py), and [kafka/consumer.py](kafka/consumer.py):
 - **Broker:** Single-node `apache/kafka:3.9.0` in KRaft mode (no ZooKeeper), advertising `localhost:9092` (host) and `kafka:29092` (container network).
 - **Producer:** Ensures topic `olist.orders` (3 partitions) exists, reads order rows from `data/olist_orders_dataset.csv`, and publishes JSON events keyed by `order_id` with `acks="all"`.
 - **Consumer (`olist-bronze-orders-consumer`):** Runs with `enable.auto.commit=False`, ensures `bronze.stream_orders` exists, batch-inserts rows via `INSERT ... ON CONFLICT (order_id) DO NOTHING RETURNING order_id`, commits PostgreSQL, and **only then** calls `consumer.commit(asynchronous=False)`.
@@ -301,7 +301,7 @@ docker compose -f docker-compose.kafka.yml down
 
 ## 9. Data Quality & Observability
 
-- **Automated Quality Gate (`quality_checks.py`):** During the `quality` step, [`run_quality_checks`](file:///F:/Self%20Project/Olist%20Data%20engineering/quality_checks.py#L33-L50) asserts expected row counts on `gold.dim_customers` (`99,441`), `gold.dim_products` (`32,951`), `gold.dim_sellers` (`3,095`), `gold.dim_date` (`634`), and non-empty `gold.fact_orders`. Any mismatch raises `ValueError`, fails the Airflow task, and prevents stale BI views from updating.
+- **Automated Quality Gate (`quality_checks.py`):** During the `quality` step, [`run_quality_checks`](quality_checks.py#L33-L50) asserts expected row counts on `gold.dim_customers` (`99,441`), `gold.dim_products` (`32,951`), `gold.dim_sellers` (`3,095`), `gold.dim_date` (`634`), and non-empty `gold.fact_orders`. Any mismatch raises `ValueError`, fails the Airflow task, and prevents stale BI views from updating.
 - **Inspection SQL (`sql/04_quality_checks.sql`):** Available for manual ad-hoc checks on null keys, duplicate orders/items, and `'unknown'` categories.
 - **Execution Tracking & Logs:**
   - Every `run_pipeline.py` invocation writes a timestamped log file under `logs/pipeline_YYYYMMDD_HHMMSS.log` and streams to stdout.
@@ -311,8 +311,8 @@ docker compose -f docker-compose.kafka.yml down
 
 ## 10. Known Limitations & Future Roadmap
 
-- **Airflow–Spark integration is optional:** A `DockerOperator` diff for [olist_medallion_dag.py](file:///F:/Self%20Project/Olist%20Data%20engineering/airflow/dags/olist_medallion_dag.py) has been designed (requiring `apache-airflow-providers-docker` and `/var/run/docker.sock` mounting), but is not enabled by default to keep the batch DAG simple.
-- **Static quality assertions:** [quality_checks.py](file:///F:/Self%20Project/Olist%20Data%20engineering/quality_checks.py) checks exact static row counts for the baseline Olist snapshot; moving to incremental or streaming-merged Silver/Gold tables will require threshold/range-based assertions instead of exact counts.
+- **Airflow–Spark integration is optional:** A `DockerOperator` diff for [airflow/dags/olist_medallion_dag.py](airflow/dags/olist_medallion_dag.py) has been designed (requiring `apache-airflow-providers-docker` and `/var/run/docker.sock` mounting), but is not enabled by default to keep the batch DAG simple.
+- **Static quality assertions:** [quality_checks.py](quality_checks.py) checks exact static row counts for the baseline Olist snapshot; moving to incremental or streaming-merged Silver/Gold tables will require threshold/range-based assertions instead of exact counts.
 - **Unmodeled source datasets:** `olist_order_reviews_dataset.csv` and `olist_geolocation_dataset.csv` are present in `data/` but not yet loaded.
 - **Future improvements:**
   - Incremental CDC / merge loading instead of full Silver/Gold table rebuilds
@@ -323,8 +323,6 @@ docker compose -f docker-compose.kafka.yml down
 ---
 
 ## 11. Honest CV / Resume Bullet Points
-
-*(Note: Phases 1–3 are implemented, verified, committed, and pushed on `feature/v3-data-platform`; push Phase 4 docs to keep the repository presentation in sync.)*
 
 - **Architected an end-to-end Medallion Data Warehouse (`Bronze → Silver → Gold`) in PostgreSQL and Python** for 99,441 Olist e-commerce orders, using client-side `COPY` ingestion, transactional step isolation, Star Schema modeling (`118,434` fact rows), BI views, and automated data quality gates.
 - **Orchestrated batch ETL pipelines with containerized Apache Airflow `2.10.5` (`LocalExecutor`)**, chaining 6 idempotent tasks (`schemas → bronze → silver → gold → quality → views`) with scheduled daily runs, retry policies, and isolated metadata PostgreSQL persistence.
