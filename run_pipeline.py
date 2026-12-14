@@ -3,16 +3,12 @@ import logging
 from datetime import datetime
 
 import psycopg2
-from dotenv import load_dotenv
 
+from config import Config
 from quality_checks import run_quality_checks
 
 
-
-load_dotenv()
-
-
-LOG_DIR = "logs"
+LOG_DIR = Config.LOG_DIR
 os.makedirs(LOG_DIR, exist_ok=True)
 
 log_file = os.path.join(
@@ -31,21 +27,47 @@ logging.basicConfig(
 
 
 SQL_FILES = [
-    "sql/00_create_schemas.sql",
-    "sql/01_bronze_load.sql",
-    "sql/02_silver_transform.sql",
-    "sql/03_gold_model.sql",
+    str(Config.SQL_DIR / "00_create_schemas.sql"),
+    str(Config.SQL_DIR / "01_bronze_load.sql"),
+    str(Config.SQL_DIR / "02_silver_transform.sql"),
+    str(Config.SQL_DIR / "03_gold_model.sql"),
 ]
+
+BRONZE_SOURCES = (
+    ("olist_orders_dataset.csv", "bronze.raw_orders"),
+    ("olist_order_items_dataset.csv", "bronze.raw_order_items"),
+    ("olist_customers_dataset.csv", "bronze.raw_customers"),
+    ("olist_products_dataset.csv", "bronze.raw_products"),
+    ("product_category_name_translation.csv", "bronze.raw_product_category_translation"),
+    ("olist_sellers_dataset.csv", "bronze.raw_sellers"),
+    ("olist_order_payments_dataset.csv", "bronze.raw_order_payments"),
+)
 
 
 def get_db_connection():
     return psycopg2.connect(
-        dbname=os.getenv("DB_NAME"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-        host=os.getenv("DB_HOST"),
-        port=os.getenv("DB_PORT"),
+        dbname=Config.DB_NAME,
+        user=Config.DB_USER,
+        password=Config.DB_PASSWORD,
+        host=Config.DB_HOST,
+        port=Config.DB_PORT,
     )
+
+
+def load_bronze(cursor):
+    for filename, table in BRONZE_SOURCES:
+        csv_path = Config.DATA_DIR / filename
+        if not csv_path.is_file():
+            raise FileNotFoundError(f"Source CSV not found: {csv_path}")
+
+        logging.info(f"Loading {filename} into {table}")
+        cursor.execute(f"TRUNCATE TABLE {table}")
+        with open(csv_path, "r", encoding="utf-8", newline="") as file:
+            cursor.copy_expert(
+                f"COPY {table} FROM STDIN WITH (FORMAT CSV, HEADER TRUE)",
+                file,
+            )
+        logging.info(f"Loaded {cursor.rowcount} rows into {table}")
 
 
 def run_sql_file(cursor, file_path):
@@ -117,6 +139,8 @@ def main():
                     # Run SQL
                     with conn.cursor() as cursor:
                         run_sql_file(cursor, sql_file)
+                        if sql_file.endswith("01_bronze_load.sql"):
+                            load_bronze(cursor)
                     conn.commit()
 
                     # Mark step success

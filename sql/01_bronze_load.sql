@@ -1,4 +1,4 @@
--- Bronze layer: raw CSV load
+-- Bronze layer: raw CSV tables (data loaded by run_pipeline.py)
 
 CREATE TABLE IF NOT EXISTS bronze.raw_orders (
     order_id TEXT,
@@ -11,12 +11,6 @@ CREATE TABLE IF NOT EXISTS bronze.raw_orders (
     order_estimated_delivery_date TEXT
 );
 
-TRUNCATE TABLE bronze.raw_orders;
-
-COPY bronze.raw_orders
-FROM 'F:/Learning Project/Olist Data engineering/data/olist_orders_dataset.csv'
-DELIMITER ','
-CSV HEADER;
 
 
 CREATE TABLE IF NOT EXISTS bronze.raw_order_items (
@@ -29,12 +23,6 @@ CREATE TABLE IF NOT EXISTS bronze.raw_order_items (
     freight_value TEXT
 );
 
-TRUNCATE TABLE bronze.raw_order_items;
-
-COPY bronze.raw_order_items
-FROM 'F:/Learning Project/Olist Data engineering/data/olist_order_items_dataset.csv'
-DELIMITER ','
-CSV HEADER;
 
 CREATE TABLE IF NOT EXISTS bronze.raw_customers (
     customer_id TEXT,
@@ -44,12 +32,6 @@ CREATE TABLE IF NOT EXISTS bronze.raw_customers (
     customer_state TEXT
 );
 
-TRUNCATE TABLE bronze.raw_customers;
-
-COPY bronze.raw_customers
-FROM 'F:/Learning Project/Olist Data engineering/data/olist_customers_dataset.csv'
-DELIMITER ','
-CSV HEADER;
 
 
 CREATE TABLE IF NOT EXISTS bronze.raw_products (
@@ -64,12 +46,6 @@ CREATE TABLE IF NOT EXISTS bronze.raw_products (
     product_width_cm TEXT
 );
 
-TRUNCATE TABLE bronze.raw_products;
-
-COPY bronze.raw_products
-FROM 'F:/Learning Project/Olist Data engineering/data/olist_products_dataset.csv'
-DELIMITER ','
-CSV HEADER;
 
 
 CREATE TABLE IF NOT EXISTS bronze.raw_product_category_translation (
@@ -77,12 +53,6 @@ CREATE TABLE IF NOT EXISTS bronze.raw_product_category_translation (
     product_category_name_english TEXT
 );
 
-TRUNCATE TABLE bronze.raw_product_category_translation;
-
-COPY bronze.raw_product_category_translation
-FROM 'F:/Learning Project/Olist Data engineering/data/product_category_name_translation.csv'
-DELIMITER ','
-CSV HEADER;
 
 CREATE TABLE IF NOT EXISTS bronze.raw_sellers (
     seller_id TEXT,
@@ -91,12 +61,6 @@ CREATE TABLE IF NOT EXISTS bronze.raw_sellers (
     seller_state TEXT
 );
 
-TRUNCATE TABLE bronze.raw_sellers;
-
-COPY bronze.raw_sellers
-FROM 'F:/Learning Project/Olist Data engineering/data/olist_sellers_dataset.csv'
-DELIMITER ','
-CSV HEADER;
 
 
 CREATE TABLE IF NOT EXISTS bronze.raw_order_payments (
@@ -106,10 +70,3 @@ CREATE TABLE IF NOT EXISTS bronze.raw_order_payments (
     payment_installments TEXT,
     payment_value TEXT
 );
-
-TRUNCATE TABLE bronze.raw_order_payments;
-
-COPY bronze.raw_order_payments
-FROM 'F:/Learning Project/Olist Data engineering/data/olist_order_payments_dataset.csv'
-DELIMITER ','
-CSV HEADER;

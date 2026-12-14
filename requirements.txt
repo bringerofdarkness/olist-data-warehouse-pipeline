@@ -4,3 +4,5 @@ django-cors-headers
 celery
 redis
 psycopg[binary]
+psycopg2-binary
+python-dotenv
